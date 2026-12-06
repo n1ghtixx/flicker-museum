@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>пока моргает свет · n1ghtixx</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(13, 21, 40, 0.88);
+      --surface-dark: rgba(5, 8, 17, 0.96);
+      --border: rgba(56, 189, 248, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sapphire: #2563eb;
+      --sky: #38bdf8;
+      --emerald: #10b981;
+      --gold: #eab308;
+      --rose: #f43f5e;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(37, 99, 235, 0.2), transparent 46%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 46%),
+        radial-gradient(circle at 50% 95%, rgba(234, 179, 8, 0.1), transparent 52%);
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 16px 14px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hud {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-family: var(--font-mono);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .hud-item span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .hud-item strong {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .val-time { color: var(--sky); }
+    .val-lives { color: var(--rose); }
+    .val-score { color: var(--gold); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(9, 15, 29, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .phase-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+
+    .phase-dark {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .phase-hunt {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.34);
+    }
+
+    .phase-flash {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+    }
+
+    .museum-stage {
+      position: relative;
+      background: var(--surface-dark);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      padding: 16px 12px 18px;
+      min-height: 360px;
+      overflow: hidden;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .museum-stage.lights-off {
+      background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.78), rgba(3, 5, 11, 0.99));
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.92);
+    }
+
+    .museum-stage.lights-on {
+      background: radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.16), rgba(9, 15, 29, 0.95));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .museum-stage.flash-on {
+      background: radial-gradient(circle at 50% 40%, rgba(254, 240, 138, 0.22), rgba(15, 23, 42, 0.94));
+      box-shadow: 0 0 42px rgba(234, 179, 8, 0.24);
+    }
+
+    .timer-line-wrap {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .timer-line {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold), var(--rose));
+      transition: width 0.08s linear;
+    }
+
+    .statues-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .statue-btn {
+      position: relative;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 12px 6px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.3s ease;
+    }
+
+    .museum-stage.lights-off .statue-btn {
+      opacity: 0.28;
+      border-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .museum-stage.flash-on .statue-btn.moved-hint {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(234, 179, 8, 0.14);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.28);
+    }
+
+    .statue-btn:active {
+      transform: scale(0.95);
+    }
+
+    .statue-btn.hit-ok {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .statue-btn.hit-bad {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.22);
+    }
+
+    .statue-svg {
+      width: 64px;
+      height: 82px;
+      display: block;
+    }
+
+    .statue-pose-group {
+      transform-origin: 32px 44px;
+      transition: transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    .pose-0 .statue-pose-group { transform: rotate(0deg) translateX(0px); }
+    .pose-1 .statue-pose-group { transform: rotate(-16deg) translateX(-3px); }
+    .pose-2 .statue-pose-group { transform: rotate(16deg) translateX(3px); }
+    .pose-3 .statue-pose-group { transform: rotate(-8deg) translateY(3px); }
+
+    .statue-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .flash-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(234, 179, 8, 0.2);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      border-radius: 999px;
+      padding: 2px 6px;
+      display: none;
+    }
+
+    .museum-stage.flash-on .statue-btn.moved-hint .flash-badge {
+      display: block;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .btn-flash {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(234, 179, 8, 0.38);
+      background: rgba(234, 179, 8, 0.14);
+      color: #fde047;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.2s ease;
+    }
+
+    .btn-flash:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-flash:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 8, 17, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .overlay-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px 18px;
+      text-align: center;
+    }
+
+    .modal-card h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    .modal-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .rules-list {
+      text-align: left;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--text);
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--sapphire), var(--emerald));
+      margin-bottom: 10px;
+    }
+
+    .btn-share {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--sky);
+      cursor: pointer;
+    }
+
+    .share-status {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #6ee7b7;
+      min-height: 18px;
+    }
+
+    footer {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding-top: 6px;
+    }
+
+    footer a {
+      color: var(--sky);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div>
+      <div class="hud">
+        <div class="hud-item">
+          <span>время</span>
+          <strong class="val-time" id="timeLeft">60.0s</strong>
+        </div>
+        <div class="hud-item">
+          <span>жизни</span>
+          <strong class="val-lives" id="livesLeft">♥♥♥</strong>
+        </div>
+        <div class="hud-item">
+          <span>счёт</span>
+          <strong class="val-score" id="scoreVal">0</strong>
+        </div>
+      </div>
+
+      <div class="status-bar" style="margin-top: 10px;">
+        <span id="statusText">охраняй музей</span>
+        <span class="phase-pill phase-dark" id="phasePill">ожидание</span>
+      </div>
+
+      <div class="museum-stage lights-on" id="museumStage" style="margin-top: 10px;">
+        <div class="timer-line-wrap">
+          <div class="timer-line" id="timerLine"></div>
+        </div>
+        <div class="statues-grid" id="statuesGrid"></div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <button type="button" class="btn-flash" id="flashBtn">вспышка · подсмотреть (1 раз за игру)</button>
+    </div>
+
+    <footer>
+      <div>made with n1ghtixx · <a href="https://t.me/n1ghtixx_develop" target="_blank" rel="noopener noreferrer">@n1ghtixx_develop</a></div>
+    </footer>
+  </div>
+
+  <!-- Стартовый экран -->
+  <div class="overlay-modal" id="startModal">
+    <div class="modal-card">
+      <h1>пока моргает свет</h1>
+      <p>ты охраняешь тёмный музей. следи за статуями и успевай поймать сдвиг.</p>
+      <ul class="rules-list">
+        <li>· свет гаснет — одна из статуй меняет позу</li>
+        <li>· свет включился — у тебя 3 секунды нажать на неё</li>
+        <li>· статуй становится больше с каждым раундом</li>
+        <li>· ошибка снимает жизнь · партия до 60 секунд</li>
+        <li>· вспышка доступна 1 раз за игру для подсказки</li>
+      </ul>
+      <button type="button" class="btn-primary" id="startGameBtn">начать смену</button>
+    </div>
+  </div>
+
+  <!-- Экран результата -->
+  <div class="overlay-modal hidden" id="endModal">
+    <div class="modal-card">
+      <h1 id="endTitle">смена окончена</h1>
+      <p id="endReason">время вышло</p>
+      <div style="font-family: var(--font-mono); font-size: 1.5rem; color: var(--gold); font-weight: 700; margin-bottom: 14px;">
+        счёт: <span id="finalScore">0</span>
+      </div>
+      <button type="button" class="btn-primary" id="restartGameBtn">сыграть ещё раз</button>
+      <button type="button" class="btn-share" id="shareFriendBtn">вызвать друга</button>
+      <div class="share-status" id="shareStatus"></div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_TIME = 60.0;
+    const INITIAL_LIVES = 3;
+    const INITIAL_STATUES = 3;
+    const MAX_STATUES = 9;
+    const HUNT_WINDOW_MS = 3000;
+
+    // Генератор псевдослучайных чисел по seed, чтобы по ссылке друг проходил те же раунды
+    function createSeededRandom(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function getInitialSeed() {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = parseInt(params.get('seed'), 10);
+      if (!Number.isNaN(fromUrl) && fromUrl > 0) {
+        return fromUrl;
+      }
+      return Math.floor(100000 + Math.random() * 899999);
+    }
+
+    let currentSeed = getInitialSeed();
+    let rng = createSeededRandom(currentSeed);
+
+    let timeLeft = MAX_TIME;
+    let lives = INITIAL_LIVES;
+    let score = 0;
+    let roundIndex = 0;
+    let statueCount = INITIAL_STATUES;
+    let movedIndex = -1;
+    let poses = [];
+    let phase = 'idle'; // 'idle' | 'dark' | 'hunt' | 'ended'
+    let flashAvailable = true;
+    let flashActive = false;
+
+    let mainTimerId = null;
+    let darkTimeoutId = null;
+    let huntTimeoutId = null;
+    let huntBarIntervalId = null;
+    let flashTimeoutId = null;
+
+    const timeLeftEl = document.getElementById('timeLeft');
+    const livesLeftEl = document.getElementById('livesLeft');
+    const scoreValEl = document.getElementById('scoreVal');
+    const statusTextEl = document.getElementById('statusText');
+    const phasePillEl = document.getElementById('phasePill');
+    const museumStageEl = document.getElementById('museumStage');
+    const statuesGridEl = document.getElementById('statuesGrid');
+    const timerLineEl = document.getElementById('timerLine');
+    const flashBtn = document.getElementById('flashBtn');
+
+    const startModal = document.getElementById('startModal');
+    const endModal = document.getElementById('endModal');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const restartGameBtn = document.getElementById('restartGameBtn');
+    const shareFriendBtn = document.getElementById('shareFriendBtn');
+    const shareStatusEl = document.getElementById('shareStatus');
+
+    function renderHud() {
+      timeLeftEl.textContent = `${Math.max(0, timeLeft).toFixed(1)}s`;
+      livesLeftEl.textContent = lives > 0 ? '♥'.repeat(lives) : '0';
+      scoreValEl.textContent = String(score);
+    }
+
+    function setPhaseUi(mode, text) {
+      phase = mode;
+      statusTextEl.textContent = text;
+      phasePillEl.className = 'phase-pill';
+
+      museumStageEl.classList.remove('lights-off', 'lights-on', 'flash-on');
+
+      if (flashActive) {
+        museumStageEl.classList.add('flash-on');
+        phasePillEl.classList.add('phase-flash');
+        phasePillEl.textContent = 'вспышка';
+        return;
+      }
+
+      if (mode === 'dark') {
+        museumStageEl.classList.add('lights-off');
+        phasePillEl.classList.add('phase-dark');
+        phasePillEl.textContent = 'свет погас';
+      } else if (mode === 'hunt') {
+        museumStageEl.classList.add('lights-on');
+        phasePillEl.classList.add('phase-hunt');
+        phasePillEl.textContent = '3 сек · жми!';
+      } else {
+        museumStageEl.classList.add('lights-on');
+        phasePillEl.classList.add('phase-dark');
+        phasePillEl.textContent = 'музей';
+      }
+    }
+
+    function buildStatues() {
+      statuesGridEl.innerHTML = '';
+      for (let i = 0; i < statueCount; i++) {
+        const poseClass = `pose-${poses[i] || 0}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `statue-btn ${poseClass}`;
+        btn.dataset.index = String(i);
+
+        if (flashActive && i === movedIndex) {
+          btn.classList.add('moved-hint');
+        }
+
+        btn.innerHTML = `
+          <span class="flash-badge">сдвиг!</span>
+          <svg class="statue-svg" viewBox="0 0 64 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="70" width="40" height="7" rx="3" fill="#334155" />
+            <g class="statue-pose-group">
+              <circle cx="32" cy="18" r="8" fill="#cbd5e1" />
+              <path d="M22 30C22 27.8 23.8 26 26 26H38C40.2 26 42 27.8 42 30V48H22V30Z" fill="#94a3b8" />
+              <path d="M22 30L13 42" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+              <path d="M42 30L51 41" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+              <path d="M26 48L24 70" stroke="#64748b" stroke-width="5" stroke-linecap="round" />
+              <path d="M38 48L40 70" stroke="#64748b" stroke-width="5" stroke-linecap="round" />
+            </g>
+          </svg>
+          <span class="statue-badge">#${i + 1}</span>
+        `;
+
+        btn.addEventListener('click', () => handleStatueClick(i, btn));
+        statuesGridEl.appendChild(btn);
+      }
+    }
+
+    function clearRoundTimers() {
+      clearTimeout(darkTimeoutId);
+      clearTimeout(huntTimeoutId);
+      clearInterval(huntBarIntervalId);
+      timerLineEl.style.width = '0%';
+    }
+
+    function startRound() {
+      if (phase === 'ended') return;
+      clearRoundTimers();
+
+      roundIndex += 1;
+      statueCount = Math.min(MAX_STATUES, INITIAL_STATUES + Math.floor((roundIndex - 1) / 2));
+      poses = Array.from({ length: statueCount }, () => Math.floor(rng() * 4));
+      movedIndex = -1;
+
+      setPhaseUi('dark', `раунд ${roundIndex} · свет моргает...`);
+      buildStatues();
+
+      const darkDurationMs = Math.max(850, 1650 - roundIndex * 45);
+      darkTimeoutId = setTimeout(() => {
+        if (phase === 'ended') return;
+
+        movedIndex = Math.floor(rng() * statueCount);
+        const currentPose = poses[movedIndex];
+        let nextPose = Math.floor(rng() * 4);
+        if (nextPose === currentPose) {
+          nextPose = (currentPose + 1) % 4;
+        }
+        poses[movedIndex] = nextPose;
+
+        setPhaseUi('hunt', 'свет вернулся! найди изменившуюся статую');
+        buildStatues();
+        startHuntBar(HUNT_WINDOW_MS);
+
+        huntTimeoutId = setTimeout(() => {
+          if (phase !== 'hunt') return;
+          loseLife('не успел за 3 секунды');
+        }, HUNT_WINDOW_MS);
+      }, darkDurationMs);
+    }
+
+    function startHuntBar(durationMs) {
+      const startedAt = performance.now();
+      timerLineEl.style.width = '100%';
+      clearInterval(huntBarIntervalId);
+      huntBarIntervalId = setInterval(() => {
+        const elapsed = performance.now() - startedAt;
+        const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
+        timerLineEl.style.width = `${pct}%`;
+        if (pct <= 0) {
+          clearInterval(huntBarIntervalId);
+        }
+      }, 40);
+    }
+
+    function loseLife(reasonText) {
+      clearRoundTimers();
+      lives -= 1;
+      renderHud();
+      if (lives <= 0) {
+        endGame('закончились жизни', reasonText);
+      } else {
+        statusTextEl.textContent = `${reasonText} · минус жизнь`;
+        setTimeout(() => {
+          if (phase !== 'ended') startRound();
+        }, 650);
+      }
+    }
+
+    function handleStatueClick(index, btnEl) {
+      if (phase !== 'hunt') return;
+      clearRoundTimers();
+
+      if (index === movedIndex) {
+        btnEl.classList.add('hit-ok');
+        score += 100 + statueCount * 15;
+        renderHud();
+        statusTextEl.textContent = 'точно в цель! следующий раунд...';
+        setTimeout(() => {
+          if (phase !== 'ended') startRound();
+        }, 420);
+      } else {
+        btnEl.classList.add('hit-bad');
+        loseLife(`ошибка на статуе #${index + 1}`);
+      }
+    }
+
+    function triggerFlash() {
+      if (!flashAvailable || flashActive || phase === 'ended' || phase === 'idle') return;
+      flashAvailable = false;
+      flashActive = true;
+      flashBtn.disabled = true;
+      flashBtn.textContent = 'вспышка использована';
+
+      setPhaseUi(phase, 'вспышка включена! смотри кто сдвинулся');
+      buildStatues();
+
+      clearTimeout(flashTimeoutId);
+      flashTimeoutId = setTimeout(() => {
+        flashActive = false;
+        setPhaseUi(phase, phase === 'hunt' ? 'свет вернулся! найди сдвиг' : 'свет моргает...');
+        buildStatues();
+      }, 1500);
+    }
+
+    function startGame(useNewSeed = false) {
+      clearInterval(mainTimerId);
+      clearRoundTimers();
+      clearTimeout(flashTimeoutId);
+
+      if (useNewSeed) {
+        currentSeed = Math.floor(100000 + Math.random() * 899999);
+      }
+      rng = createSeededRandom(currentSeed);
+
+      timeLeft = MAX_TIME;
+      lives = INITIAL_LIVES;
+      score = 0;
+      roundIndex = 0;
+      statueCount = INITIAL_STATUES;
+      movedIndex = -1;
+      flashAvailable = true;
+      flashActive = false;
+      flashBtn.disabled = false;
+      flashBtn.textContent = 'вспышка · подсмотреть (1 раз за игру)';
+      shareStatusEl.textContent = '';
+
+      startModal.classList.add('hidden');
+      endModal.classList.add('hidden');
+
+      renderHud();
+      startRound();
+
+      const lastTick = { t: performance.now() };
+      mainTimerId = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - lastTick.t) / 1000;
+        lastTick.t = now;
+        timeLeft -= dt;
+        renderHud();
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          renderHud();
+          endGame('время вышло', 'смена длилась 60 секунд');
+        }
+      }, 100);
+    }
+
+    function endGame(titleText, reasonText) {
+      phase = 'ended';
+      clearInterval(mainTimerId);
+      clearRoundTimers();
+      flashActive = false;
+      setPhaseUi('idle', 'смена завершена');
+      document.getElementById('endTitle').textContent = titleText;
+      document.getElementById('endReason').textContent = reasonText;
+      document.getElementById('finalScore').textContent = String(score);
+      endModal.classList.remove('hidden');
+    }
+
+    function getChallengeUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', String(currentSeed));
+      return url.toString();
+    }
+
+    shareFriendBtn.addEventListener('click', async () => {
+      const link = getChallengeUrl();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(link);
+          shareStatusEl.textContent = 'ссылка с твоими раундами скопирована!';
+        } else {
+          shareStatusEl.textContent = link;
+        }
+      } catch (_) {
+        shareStatusEl.textContent = link;
+      }
+    });
+
+    startGameBtn.addEventListener('click', () => startGame(false));
+    restartGameBtn.addEventListener('click', () => startGame(false));
+    flashBtn.addEventListener('click', triggerFlash);
+
+    poses = Array.from({ length: INITIAL_STATUES }, () => 0);
+    renderHud();
+    buildStatues();
+  </script>
+</body>
+</html>
