@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>пока моргает свет · n1ghtixx</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: rgba(13, 21, 40, 0.9);
+      --surface-dark: rgba(5, 8, 17, 0.96);
+      --border: rgba(56, 189, 248, 0.24);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --sapphire: #2563eb;
+      --sky: #38bdf8;
+      --emerald: #10b981;
+      --gold: #eab308;
+      --rose: #f43f5e;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(37, 99, 235, 0.2), transparent 46%),
+        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.12), transparent 46%),
+        radial-gradient(circle at 50% 95%, rgba(234, 179, 8, 0.1), transparent 52%);
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 14px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .top-user-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(9, 15, 29, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--sky);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-best-chip {
+      color: var(--gold);
+      font-size: 0.72rem;
+    }
+
+    .mini-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 5px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .hud {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-family: var(--font-mono);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .hud-item span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .hud-item strong {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .val-time { color: var(--sky); }
+    .val-lives { color: var(--rose); }
+    .val-score { color: var(--gold); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(9, 15, 29, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .phase-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+
+    .phase-dark {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .phase-hunt {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.34);
+    }
+
+    .phase-flash {
+      background: rgba(234, 179, 8, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+    }
+
+    .museum-stage {
+      position: relative;
+      background: var(--surface-dark);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      padding: 16px 12px 18px;
+      min-height: 350px;
+      overflow: hidden;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .museum-stage.lights-off {
+      background: radial-gradient(circle at 50% 35%, rgba(15, 23, 42, 0.78), rgba(3, 5, 11, 0.99));
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.92);
+    }
+
+    .museum-stage.lights-on {
+      background: radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.16), rgba(9, 15, 29, 0.95));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .museum-stage.flash-on {
+      background: radial-gradient(circle at 50% 40%, rgba(254, 240, 138, 0.22), rgba(15, 23, 42, 0.94));
+      box-shadow: 0 0 42px rgba(234, 179, 8, 0.24);
+    }
+
+    .timer-line-wrap {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .timer-line {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald), var(--gold), var(--rose));
+      transition: width 0.08s linear;
+    }
+
+    .statues-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .statue-btn {
+      position: relative;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 12px 6px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.3s ease;
+    }
+
+    .museum-stage.lights-off .statue-btn {
+      opacity: 0.28;
+      border-color: rgba(255, 255, 255, 0.04);
+    }
+
+    .museum-stage.flash-on .statue-btn.moved-hint {
+      opacity: 1;
+      border-color: var(--gold);
+      background: rgba(234, 179, 8, 0.14);
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.28);
+    }
+
+    .statue-btn:active {
+      transform: scale(0.95);
+    }
+
+    .statue-btn.hit-ok {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    .statue-btn.hit-bad {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.22);
+    }
+
+    .statue-svg {
+      width: 64px;
+      height: 82px;
+      display: block;
+    }
+
+    .statue-pose-group {
+      transform-origin: 32px 44px;
+      transition: transform 0.28s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    .pose-0 .statue-pose-group { transform: rotate(0deg) translateX(0px); }
+    .pose-1 .statue-pose-group { transform: rotate(-16deg) translateX(-3px); }
+    .pose-2 .statue-pose-group { transform: rotate(16deg) translateX(3px); }
+    .pose-3 .statue-pose-group { transform: rotate(-8deg) translateY(3px); }
+
+    .statue-badge {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .flash-badge {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(234, 179, 8, 0.2);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      border-radius: 999px;
+      padding: 2px 6px;
+      display: none;
+    }
+
+    .museum-stage.flash-on .statue-btn.moved-hint .flash-badge {
+      display: block;
+    }
+
+    .btn-flash {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(234, 179, 8, 0.38);
+      background: rgba(234, 179, 8, 0.14);
+      color: #fde047;
+      cursor: pointer;
+    }
+
+    .btn-flash:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .overlay-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 8, 17, 0.94);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .overlay-modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 18px;
+      text-align: center;
+    }
+
+    .modal-card h1 {
+      font-size: 1.45rem;
+      margin-bottom: 6px;
+    }
+
+    .modal-card p {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 9px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(9, 15, 29, 0.8);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      border-color: var(--sky);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--sky);
+      font-weight: 700;
+    }
+
+    .field-group {
+      text-align: left;
+      margin-bottom: 10px;
+    }
+
+    .field-group label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(7, 11, 20, 0.92);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .text-input:focus {
+      border-color: var(--sky);
+    }
+
+    .auth-error {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--rose);
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--sapphire), var(--emerald));
+      margin-bottom: 9px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--sky);
+      cursor: pointer;
+      margin-bottom: 9px;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .challenge-banner {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #6ee7b7;
+    }
+
+    .record-beaten-box {
+      background: linear-gradient(135deg, rgba(234, 179, 8, 0.22), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .record-missed-box {
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .leaderboard-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 270px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .lb-row.me {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .lb-rank {
+      color: var(--sky);
+      font-weight: 700;
+      min-width: 28px;
+    }
+
+    .lb-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lb-score {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(7, 11, 20, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    .rules-list {
+      text-align: left;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text);
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 14px;
+    }
+
+    .share-status {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #6ee7b7;
+      min-height: 18px;
+    }
+
+    .share-link-input {
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      background: rgba(7, 11, 20, 0.92);
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      display: none;
+      user-select: text;
+    }
+
+    footer {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--sky);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div>
+      <div class="top-user-bar">
+        <div>
+          <div class="user-chip" id="topNickname">гость</div>
+          <div class="user-best-chip" id="topBestScore">рекорд: 0</div>
+        </div>
+        <button type="button" class="mini-btn" id="openMenuTopBtn">меню</button>
+      </div>
+
+      <div class="hud" style="margin-top: 10px;">
+        <div class="hud-item">
+          <span>время</span>
+          <strong class="val-time" id="timeLeft">60.0s</strong>
+        </div>
+        <div class="hud-item">
+          <span>жизни</span>
+          <strong class="val-lives" id="livesLeft">♥♥♥</strong>
+        </div>
+        <div class="hud-item">
+          <span>счёт</span>
+          <strong class="val-score" id="scoreVal">0</strong>
+        </div>
+      </div>
+
+      <div class="status-bar" style="margin-top: 10px;">
+        <span id="statusText">охраняй музей</span>
+        <span class="phase-pill phase-dark" id="phasePill">ожидание</span>
+      </div>
+
+      <div class="museum-stage lights-on" id="museumStage" style="margin-top: 10px;">
+        <div class="timer-line-wrap">
+          <div class="timer-line" id="timerLine"></div>
+        </div>
+        <div class="statues-grid" id="statuesGrid"></div>
+      </div>
+    </div>
+
+    <div>
+      <button type="button" class="btn-flash" id="flashBtn">вспышка · подсмотреть (1 раз за игру)</button>
+    </div>
+
+    <footer>
+      <div>made with n1ghtixx · <a href="https://t.me/n1ghtixx_develop" target="_blank" rel="noopener noreferrer">@n1ghtixx_develop</a></div>
+    </footer>
+  </div>
+
+  <!-- 1. Экран входа и регистрации -->
+  <div class="overlay-modal" id="authModal">
+    <div class="modal-card">
+      <h1>пока моргает свет</h1>
+      <p>войди в аккаунт или зарегистрируйся, чтобы сохранять рекорды и соревноваться с друзьями</p>
+
+      <div id="authChallengePreview" class="challenge-banner" style="display: none;"></div>
+
+      <div class="auth-tabs">
+        <button type="button" class="tab-btn active" id="tabRegisterBtn">регистрация</button>
+        <button type="button" class="tab-btn" id="tabLoginBtn">вход</button>
+      </div>
+
+      <div class="field-group">
+        <label for="authNickInput">никнейм</label>
+        <input type="text" id="authNickInput" class="text-input" placeholder="например: n1ghtixx" maxlength="20" />
+      </div>
+
+      <div class="field-group">
+        <label for="authPassInput">пароль</label>
+        <input type="password" id="authPassInput" class="text-input" placeholder="минимум 4 символа" maxlength="32" />
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+
+      <button type="button" class="btn-primary" id="authSubmitBtn">создать аккаунт</button>
+    </div>
+  </div>
+
+  <!-- 2. Главное меню -->
+  <div class="overlay-modal hidden" id="menuModal">
+    <div class="modal-card">
+      <h1>пока моргает свет</h1>
+      <p id="menuWelcomeText">игрок: @user · лучший счёт: 0</p>
+
+      <div id="menuChallengeBanner" class="challenge-banner" style="display: none;"></div>
+
+      <ul class="rules-list">
+        <li>· свет гаснет — одна из статуй меняет позу</li>
+        <li>· свет вернулся — у тебя 3 секунды нажать на неё</li>
+        <li>· статуй становится больше с каждым раундом</li>
+        <li>· ошибка снимает жизнь · партия до 60 секунд</li>
+      </ul>
+
+      <button type="button" class="btn-primary" id="menuPlayBtn">играть</button>
+      <button type="button" class="btn-secondary" id="menuLeaderboardBtn">таблица лидеров</button>
+      <button type="button" class="btn-secondary" id="menuSettingsBtn">настройки</button>
+      <button type="button" class="btn-ghost" id="menuLogoutBtn">выйти из аккаунта</button>
+    </div>
+  </div>
+
+  <!-- 3. Таблица лидеров -->
+  <div class="overlay-modal hidden" id="leaderboardModal">
+    <div class="modal-card">
+      <h1>таблица лидеров</h1>
+      <p>топ игроков по лучшему счёту в музее</p>
+      <ul class="leaderboard-list" id="leaderboardList">
+        <li class="lb-row">загрузка...</li>
+      </ul>
+      <button type="button" class="btn-primary" id="lbBackBtn">назад в меню</button>
+    </div>
+  </div>
+
+  <!-- 4. Настройки -->
+  <div class="overlay-modal hidden" id="settingsModal">
+    <div class="modal-card">
+      <h1>настройки</h1>
+      <p>параметры игры сохраняются в твоём аккаунте</p>
+
+      <div class="setting-row">
+        <span>звуковые сигналы</span>
+        <button type="button" class="mini-btn" id="toggleSoundBtn">вкл</button>
+      </div>
+
+      <div class="setting-row">
+        <span>вибрация при нажатии</span>
+        <button type="button" class="mini-btn" id="toggleVibroBtn">вкл</button>
+      </div>
+
+      <div class="setting-row">
+        <span>показывать подсказки фаз</span>
+        <button type="button" class="mini-btn" id="toggleHintsBtn">вкл</button>
+      </div>
+
+      <button type="button" class="btn-primary" id="settingsBackBtn" style="margin-top: 8px;">сохранить и в меню</button>
+    </div>
+  </div>
+
+  <!-- 5. Экран окончания партии -->
+  <div class="overlay-modal hidden" id="endModal">
+    <div class="modal-card">
+      <h1 id="endTitle">смена окончена</h1>
+      <p id="endReason">время вышло</p>
+
+      <div style="font-family: var(--font-mono); font-size: 1.5rem; color: var(--gold); font-weight: 700; margin-bottom: 10px;">
+        счёт: <span id="finalScore">0</span>
+      </div>
+
+      <div id="challengeResultBox" style="display: none;"></div>
+
+      <button type="button" class="btn-primary" id="restartGameBtn">сыграть ещё раз</button>
+      <button type="button" class="btn-secondary" id="shareFriendBtn">вызвать друга</button>
+      <button type="button" class="btn-ghost" id="endToMenuBtn">в главное меню</button>
+
+      <div class="share-status" id="shareStatus"></div>
+      <input type="text" id="shareLinkInput" class="share-link-input" readonly />
+    </div>
+  </div>
+
+  <script>
+    const DB_URL = "https://flicker-museum-default-rtdb.firebaseio.com";
+
+    const MAX_TIME = 60.0;
+    const INITIAL_LIVES = 3;
+    const INITIAL_STATUES = 3;
+    const MAX_STATUES = 9;
+    const HUNT_WINDOW_MS = 3000;
+
+    // Генератор раундов по seed
+    function createSeededRandom(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function makeRandomSeed() {
+      return Math.floor(100000 + Math.random() * 899999);
+    }
+
+    let currentSeed = makeRandomSeed();
+    let rng = createSeededRandom(currentSeed);
+
+    // Аккаунт и настройки
+    let currentUser = null; // { key, nickname, bestScore, settings: { sound, vibro, hints } }
+    let authMode = "register"; // "register" | "login"
+
+    // Данные вызова друга из ссылки
+    let incomingChallenge = null; // { code, seed, hostNick, hostScore }
+
+    // Игровое состояние
+    let timeLeft = MAX_TIME;
+    let lives = INITIAL_LIVES;
+    let score = 0;
+    let roundIndex = 0;
+    let statueCount = INITIAL_STATUES;
+    let movedIndex = -1;
+    let poses = [];
+    let phase = "idle";
+    let flashAvailable = true;
+    let flashActive = false;
+
+    let mainTimerId = null;
+    let darkTimeoutId = null;
+    let huntTimeoutId = null;
+    let huntBarIntervalId = null;
+    let flashTimeoutId = null;
+
+    // Элементы интерфейса
+    const authModal = document.getElementById("authModal");
+    const menuModal = document.getElementById("menuModal");
+    const leaderboardModal = document.getElementById("leaderboardModal");
+    const settingsModal = document.getElementById("settingsModal");
+    const endModal = document.getElementById("endModal");
+
+    const topNicknameEl = document.getElementById("topNickname");
+    const topBestScoreEl = document.getElementById("topBestScore");
+    const menuWelcomeTextEl = document.getElementById("menuWelcomeText");
+
+    const timeLeftEl = document.getElementById("timeLeft");
+    const livesLeftEl = document.getElementById("livesLeft");
+    const scoreValEl = document.getElementById("scoreVal");
+    const statusTextEl = document.getElementById("statusText");
+    const phasePillEl = document.getElementById("phasePill");
+    const museumStageEl = document.getElementById("museumStage");
+    const statuesGridEl = document.getElementById("statuesGrid");
+    const timerLineEl = document.getElementById("timerLine");
+    const flashBtn = document.getElementById("flashBtn");
+
+    function normalizeUserKey(nick) {
+      return String(nick || "").trim().toLowerCase().replace(/[^a-zа-яё0-9_-]/gi, "_");
+    }
+
+    async function hashPassword(pass) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode("flicker_salt_" + pass);
+      if (window.crypto && window.crypto.subtle) {
+        const digest = await window.crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      return btoa(unescape(encodeURIComponent(pass)));
+    }
+
+    async function fbGet(path) {
+      const res = await fetch(`${DB_URL}/${path}.json`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function fbPut(path, body) {
+      const res = await fetch(`${DB_URL}/${path}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function fbPatch(path, body) {
+      const res = await fetch(`${DB_URL}/${path}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    function playTone(freq, duration = 0.08, type = "sine") {
+      if (!currentUser || !currentUser.settings || !currentUser.settings.sound) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function triggerVibro(ms = 30) {
+      if (!currentUser || !currentUser.settings || !currentUser.settings.vibro) return;
+      if (navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    }
+
+    function hideAllModals() {
+      authModal.classList.add("hidden");
+      menuModal.classList.add("hidden");
+      leaderboardModal.classList.add("hidden");
+      settingsModal.classList.add("hidden");
+      endModal.classList.add("hidden");
+    }
+
+    function updateAccountUi() {
+      if (!currentUser) {
+        topNicknameEl.textContent = "гость";
+        topBestScoreEl.textContent = "рекорд: 0";
+        return;
+      }
+      topNicknameEl.textContent = currentUser.nickname;
+      topBestScoreEl.textContent = `рекорд: ${currentUser.bestScore || 0}`;
+      menuWelcomeTextEl.textContent = `игрок: ${currentUser.nickname} · лучший счёт: ${currentUser.bestScore || 0}`;
+
+      document.getElementById("toggleSoundBtn").textContent = currentUser.settings.sound ? "вкл" : "выкл";
+      document.getElementById("toggleVibroBtn").textContent = currentUser.settings.vibro ? "вкл" : "выкл";
+      document.getElementById("toggleHintsBtn").textContent = currentUser.settings.hints ? "вкл" : "выкл";
+    }
+
+    function openMenuModal() {
+      clearInterval(mainTimerId);
+      clearRoundTimers();
+      phase = "idle";
+      hideAllModals();
+      updateAccountUi();
+      menuModal.classList.remove("hidden");
+    }
+
+    // Проверка ссылки вызова друга при открытии страницы
+    async function checkIncomingChallenge() {
+      const params = new URLSearchParams(window.location.search);
+      const code = (params.get("challenge") || "").trim().toUpperCase();
+      if (!code) return;
+
+      try {
+        const data = await fbGet(`challenges/${code}`);
+        if (data && data.seed) {
+          incomingChallenge = {
+            code,
+            seed: Number(data.seed),
+            hostNick: data.hostNick || "друг",
+            hostScore: Number(data.hostScore) || 0
+          };
+          currentSeed = incomingChallenge.seed;
+          rng = createSeededRandom(currentSeed);
+
+          const text = `вызов от ${incomingChallenge.hostNick}: побей рекорд ${incomingChallenge.hostScore} очков!`;
+          const previewEl = document.getElementById("authChallengePreview");
+          const menuBannerEl = document.getElementById("menuChallengeBanner");
+          previewEl.textContent = text;
+          previewEl.style.display = "block";
+          menuBannerEl.textContent = text;
+          menuBannerEl.style.display = "block";
+        }
+      } catch (err) {
+        console.warn("Не удалось загрузить вызов:", err);
+      }
+    }
+
+    // Авторизация / Регистрация
+    const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+    const tabLoginBtn = document.getElementById("tabLoginBtn");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const authNickInput = document.getElementById("authNickInput");
+    const authPassInput = document.getElementById("authPassInput");
+    const authErrorEl = document.getElementById("authError");
+
+    tabRegisterBtn.addEventListener("click", () => {
+      authMode = "register";
+      tabRegisterBtn.classList.add("active");
+      tabLoginBtn.classList.remove("active");
+      authSubmitBtn.textContent = "создать аккаунт";
+      authErrorEl.textContent = "";
+    });
+
+    tabLoginBtn.addEventListener("click", () => {
+      authMode = "login";
+      tabLoginBtn.classList.add("active");
+      tabRegisterBtn.classList.remove("active");
+      authSubmitBtn.textContent = "войти в аккаунт";
+      authErrorEl.textContent = "";
+    });
+
+    authSubmitBtn.addEventListener("click", async () => {
+      const rawNick = authNickInput.value.trim();
+      const pass = authPassInput.value;
+      authErrorEl.textContent = "";
+
+      if (rawNick.length < 2) {
+        authErrorEl.textContent = "никнейм должен быть от 2 символов";
+        return;
+      }
+      if (pass.length < 4) {
+        authErrorEl.textContent = "пароль должен быть от 4 символов";
+        return;
+      }
+
+      const key = normalizeUserKey(rawNick);
+      if (!key) {
+        authErrorEl.textContent = "некорректный никнейм";
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = "подключение...";
+
+      try {
+        const passHash = await hashPassword(pass);
+        const existing = await fbGet(`users/${key}`);
+
+        if (authMode === "register") {
+          if (existing) {
+            authErrorEl.textContent = "такой ник уже занят — выбери другой или войди";
+            authSubmitBtn.disabled = false;
+            authSubmitBtn.textContent = "создать аккаунт";
+            return;
+          }
+          const newUser = {
+            nickname: rawNick,
+            passHash,
+            bestScore: 0,
+            settings: { sound: true, vibro: true, hints: true },
+            createdAt: Date.now()
+          };
+          await fbPut(`users/${key}`, newUser);
+          currentUser = { key, ...newUser };
+        } else {
+          if (!existing) {
+            authErrorEl.textContent = "аккаунт с таким ником не найден";
+            authSubmitBtn.disabled = false;
+            authSubmitBtn.textContent = "войти в аккаунт";
+            return;
+          }
+          if (existing.passHash !== passHash) {
+            authErrorEl.textContent = "неверный пароль";
+            authSubmitBtn.disabled = false;
+            authSubmitBtn.textContent = "войти в аккаунт";
+            return;
+          }
+          currentUser = {
+            key,
+            nickname: existing.nickname || rawNick,
+            bestScore: Number(existing.bestScore) || 0,
+            settings: {
+              sound: existing.settings?.sound !== false,
+              vibro: existing.settings?.vibro !== false,
+              hints: existing.settings?.hints !== false
+            }
+          };
+        }
+
+        localStorage.setItem("flicker_saved_user", JSON.stringify({ key, passHash }));
+        openMenuModal();
+      } catch (err) {
+        authErrorEl.textContent = "ошибка связи с firebase — проверь правила базы";
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === "register" ? "создать аккаунт" : "войти в аккаунт";
+      }
+    });
+
+    async function tryAutoLogin() {
+      const savedRaw = localStorage.getItem("flicker_saved_user");
+      if (!savedRaw) return false;
+      try {
+        const saved = JSON.parse(savedRaw);
+        if (!saved.key || !saved.passHash) return false;
+        const user = await fbGet(`users/${saved.key}`);
+        if (user && user.passHash === saved.passHash) {
+          currentUser = {
+            key: saved.key,
+            nickname: user.nickname,
+            bestScore: Number(user.bestScore) || 0,
+            settings: {
+              sound: user.settings?.sound !== false,
+              vibro: user.settings?.vibro !== false,
+              hints: user.settings?.hints !== false
+            }
+          };
+          openMenuModal();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    // Таблица лидеров
+    async function openLeaderboard() {
+      hideAllModals();
+      leaderboardModal.classList.remove("hidden");
+      const listEl = document.getElementById("leaderboardList");
+      listEl.innerHTML = '<li class="lb-row">загрузка лидеров...</li>';
+
+      try {
+        const usersMap = await fbGet("users");
+        if (!usersMap) {
+          listEl.innerHTML = '<li class="lb-row">пока нет рекордов</li>';
+          return;
+        }
+        const rows = Object.entries(usersMap)
+          .map(([k, u]) => ({
+            key: k,
+            nickname: u.nickname || k,
+            bestScore: Number(u.bestScore) || 0
+          }))
+          .sort((a, b) => b.bestScore - a.bestScore)
+          .slice(0, 20);
+
+        listEl.innerHTML = "";
+        rows.forEach((row, idx) => {
+          const li = document.createElement("li");
+          li.className = "lb-row" + (currentUser && row.key === currentUser.key ? " me" : "");
+          li.innerHTML = `
+            <span class="lb-rank">#${idx + 1}</span>
+            <span class="lb-name">${escapeHtml(row.nickname)}</span>
+            <span class="lb-score">${row.bestScore}</span>
+          `;
+          listEl.appendChild(li);
+        });
+      } catch (err) {
+        listEl.innerHTML = '<li class="lb-row">не удалось загрузить таблицу</li>';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Кнопки меню, настроек, таблицы лидеров
+    document.getElementById("openMenuTopBtn").addEventListener("click", () => {
+      if (!currentUser) {
+        hideAllModals();
+        authModal.classList.remove("hidden");
+        return;
+      }
+      openMenuModal();
+    });
+
+    document.getElementById("menuPlayBtn").addEventListener("click", () => {
+      startGame();
+    });
+
+    document.getElementById("menuLeaderboardBtn").addEventListener("click", () => {
+      openLeaderboard();
+    });
+
+    document.getElementById("lbBackBtn").addEventListener("click", () => {
+      openMenuModal();
+    });
+
+    document.getElementById("menuSettingsBtn").addEventListener("click", () => {
+      hideAllModals();
+      updateAccountUi();
+      settingsModal.classList.remove("hidden");
+    });
+
+    document.getElementById("toggleSoundBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      currentUser.settings.sound = !currentUser.settings.sound;
+      updateAccountUi();
+      playTone(520, 0.08);
+    });
+
+    document.getElementById("toggleVibroBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      currentUser.settings.vibro = !currentUser.settings.vibro;
+      updateAccountUi();
+      triggerVibro(35);
+    });
+
+    document.getElementById("toggleHintsBtn").addEventListener("click", () => {
+      if (!currentUser) return;
+      currentUser.settings.hints = !currentUser.settings.hints;
+      updateAccountUi();
+    });
+
+    document.getElementById("settingsBackBtn").addEventListener("click", async () => {
+      if (currentUser) {
+        try {
+          await fbPatch(`users/${currentUser.key}`, { settings: currentUser.settings });
+        } catch (_) {}
+      }
+      openMenuModal();
+    });
+
+    document.getElementById("menuLogoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("flicker_saved_user");
+      currentUser = null;
+      updateAccountUi();
+      hideAllModals();
+      authModal.classList.remove("hidden");
+    });
+
+    // Игровая логика
+    function renderHud() {
+      timeLeftEl.textContent = `${Math.max(0, timeLeft).toFixed(1)}s`;
+      livesLeftEl.textContent = lives > 0 ? "♥".repeat(lives) : "0";
+      scoreValEl.textContent = String(score);
+    }
+
+    function setPhaseUi(mode, text) {
+      phase = mode;
+      const showHints = !currentUser || currentUser.settings?.hints !== false;
+      statusTextEl.textContent = showHints ? text : "следи за залом";
+      phasePillEl.className = "phase-pill";
+      museumStageEl.classList.remove("lights-off", "lights-on", "flash-on");
+
+      if (flashActive) {
+        museumStageEl.classList.add("flash-on");
+        phasePillEl.classList.add("phase-flash");
+        phasePillEl.textContent = "вспышка";
+        return;
+      }
+
+      if (mode === "dark") {
+        museumStageEl.classList.add("lights-off");
+        phasePillEl.classList.add("phase-dark");
+        phasePillEl.textContent = "свет погас";
+      } else if (mode === "hunt") {
+        museumStageEl.classList.add("lights-on");
+        phasePillEl.classList.add("phase-hunt");
+        phasePillEl.textContent = "3 сек · жми!";
+      } else {
+        museumStageEl.classList.add("lights-on");
+        phasePillEl.classList.add("phase-dark");
+        phasePillEl.textContent = "музей";
+      }
+    }
+
+    function buildStatues() {
+      statuesGridEl.innerHTML = "";
+      for (let i = 0; i < statueCount; i++) {
+        const poseClass = `pose-${poses[i] || 0}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `statue-btn ${poseClass}`;
+        btn.dataset.index = String(i);
+
+        if (flashActive && i === movedIndex) {
+          btn.classList.add("moved-hint");
+        }
+
+        btn.innerHTML = `
+          <span class="flash-badge">сдвиг!</span>
+          <svg class="statue-svg" viewBox="0 0 64 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="70" width="40" height="7" rx="3" fill="#334155" />
+            <g class="statue-pose-group">
+              <circle cx="32" cy="18" r="8" fill="#cbd5e1" />
+              <path d="M22 30C22 27.8 23.8 26 26 26H38C40.2 26 42 27.8 42 30V48H22V30Z" fill="#94a3b8" />
+              <path d="M22 30L13 42" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+              <path d="M42 30L51 41" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+              <path d="M26 48L24 70" stroke="#64748b" stroke-width="5" stroke-linecap="round" />
+              <path d="M38 48L40 70" stroke="#64748b" stroke-width="5" stroke-linecap="round" />
+            </g>
+          </svg>
+          <span class="statue-badge">#${i + 1}</span>
+        `;
+
+        btn.addEventListener("click", () => handleStatueClick(i, btn));
+        statuesGridEl.appendChild(btn);
+      }
+    }
+
+    function clearRoundTimers() {
+      clearTimeout(darkTimeoutId);
+      clearTimeout(huntTimeoutId);
+      clearInterval(huntBarIntervalId);
+      timerLineEl.style.width = "0%";
+    }
+
+    function startRound() {
+      if (phase === "ended") return;
+      clearRoundTimers();
+
+      roundIndex += 1;
+      statueCount = Math.min(MAX_STATUES, INITIAL_STATUES + Math.floor((roundIndex - 1) / 2));
+      poses = Array.from({ length: statueCount }, () => Math.floor(rng() * 4));
+      movedIndex = -1;
+
+      setPhaseUi("dark", `раунд ${roundIndex} · свет моргает...`);
+      buildStatues();
+
+      const darkDurationMs = Math.max(850, 1650 - roundIndex * 45);
+      darkTimeoutId = setTimeout(() => {
+        if (phase === "ended") return;
+
+        movedIndex = Math.floor(rng() * statueCount);
+        const currentPose = poses[movedIndex];
+        let nextPose = Math.floor(rng() * 4);
+        if (nextPose === currentPose) {
+          nextPose = (currentPose + 1) % 4;
+        }
+        poses[movedIndex] = nextPose;
+
+        playTone(440, 0.06);
+        setPhaseUi("hunt", "свет вернулся! найди изменившуюся статую");
+        buildStatues();
+        startHuntBar(HUNT_WINDOW_MS);
+
+        huntTimeoutId = setTimeout(() => {
+          if (phase !== "hunt") return;
+          loseLife("не успел за 3 секунды");
+        }, HUNT_WINDOW_MS);
+      }, darkDurationMs);
+    }
+
+    function startHuntBar(durationMs) {
+      const startedAt = performance.now();
+      timerLineEl.style.width = "100%";
+      clearInterval(huntBarIntervalId);
+      huntBarIntervalId = setInterval(() => {
+        const elapsed = performance.now() - startedAt;
+        const pct = Math.max(0, 100 - (elapsed / durationMs) * 100);
+        timerLineEl.style.width = `${pct}%`;
+        if (pct <= 0) clearInterval(huntBarIntervalId);
+      }, 40);
+    }
+
+    function loseLife(reasonText) {
+      clearRoundTimers();
+      lives -= 1;
+      playTone(170, 0.18, "sawtooth");
+      triggerVibro(70);
+      renderHud();
+
+      if (lives <= 0) {
+        endGame("закончились жизни", reasonText);
+      } else {
+        statusTextEl.textContent = `${reasonText} · минус жизнь`;
+        setTimeout(() => {
+          if (phase !== "ended") startRound();
+        }, 650);
+      }
+    }
+
+    function handleStatueClick(index, btnEl) {
+      if (phase !== "hunt") return;
+      clearRoundTimers();
+
+      if (index === movedIndex) {
+        btnEl.classList.add("hit-ok");
+        score += 100 + statueCount * 15;
+        playTone(680, 0.09);
+        triggerVibro(25);
+        renderHud();
+        statusTextEl.textContent = "точно в цель! следующий раунд...";
+        setTimeout(() => {
+          if (phase !== "ended") startRound();
+        }, 420);
+      } else {
+        btnEl.classList.add("hit-bad");
+        loseLife(`ошибка на статуе #${index + 1}`);
+      }
+    }
+
+    function triggerFlash() {
+      if (!flashAvailable || flashActive || phase === "ended" || phase === "idle") return;
+      flashAvailable = false;
+      flashActive = true;
+      flashBtn.disabled = true;
+      flashBtn.textContent = "вспышка использована";
+      playTone(880, 0.1);
+      triggerVibro(30);
+
+      setPhaseUi(phase, "вспышка включена! смотри кто сдвинулся");
+      buildStatues();
+
+      clearTimeout(flashTimeoutId);
+      flashTimeoutId = setTimeout(() => {
+        flashActive = false;
+        setPhaseUi(phase, phase === "hunt" ? "свет вернулся! найди сдвиг" : "свет моргает...");
+        buildStatues();
+      }, 1500);
+    }
+
+    function startGame() {
+      if (!currentUser) {
+        hideAllModals();
+        authModal.classList.remove("hidden");
+        return;
+      }
+
+      clearInterval(mainTimerId);
+      clearRoundTimers();
+      clearTimeout(flashTimeoutId);
+
+      // Если открыли вызов друга — используем его seed; иначе генерируем новый
+      if (incomingChallenge && incomingChallenge.seed) {
+        currentSeed = incomingChallenge.seed;
+      } else {
+        currentSeed = makeRandomSeed();
+      }
+      rng = createSeededRandom(currentSeed);
+
+      timeLeft = MAX_TIME;
+      lives = INITIAL_LIVES;
+      score = 0;
+      roundIndex = 0;
+      statueCount = INITIAL_STATUES;
+      movedIndex = -1;
+      flashAvailable = true;
+      flashActive = false;
+      flashBtn.disabled = false;
+      flashBtn.textContent = "вспышка · подсмотреть (1 раз за игру)";
+
+      document.getElementById("shareStatus").textContent = "";
+      document.getElementById("shareLinkInput").style.display = "none";
+
+      hideAllModals();
+      renderHud();
+      startRound();
+
+      const lastTick = { t: performance.now() };
+      mainTimerId = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - lastTick.t) / 1000;
+        lastTick.t = now;
+        timeLeft -= dt;
+        renderHud();
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          renderHud();
+          endGame("время вышло", "смена длилась 60 секунд");
+        }
+      }, 100);
+    }
+
+    async function endGame(titleText, reasonText) {
+      phase = "ended";
+      clearInterval(mainTimerId);
+      clearRoundTimers();
+      flashActive = false;
+      setPhaseUi("idle", "смена завершена");
+
+      document.getElementById("endTitle").textContent = titleText;
+      document.getElementById("endReason").textContent = reasonText;
+      document.getElementById("finalScore").textContent = String(score);
+
+      // Сохраняем лучший счёт игрока в Firebase
+      if (currentUser && score > (currentUser.bestScore || 0)) {
+        currentUser.bestScore = score;
+        updateAccountUi();
+        try {
+          await fbPatch(`users/${currentUser.key}`, {
+            bestScore: score,
+            updatedAt: Date.now()
+          });
+        } catch (err) {
+          console.warn("Ошибка сохранения рекорда:", err);
+        }
+      }
+
+      // Проверяем, побит ли рекорд друга по вызову
+      const challengeBox = document.getElementById("challengeResultBox");
+      if (incomingChallenge) {
+        challengeBox.style.display = "block";
+        const friendNick = escapeHtml(incomingChallenge.hostNick);
+        const friendScore = incomingChallenge.hostScore;
+
+        if (score > friendScore) {
+          challengeBox.className = "record-beaten-box";
+          challengeBox.innerHTML = `поздравляем! ты побил рекорд друга <span>${friendNick}</span> (${score} > ${friendScore})!`;
+        } else {
+          challengeBox.className = "record-missed-box";
+          challengeBox.innerHTML = `рекорд друга <span>${friendNick}</span>: ${friendScore} очков · попробуй ещё раз!`;
+        }
+
+        try {
+          await fbPatch(`challenges/${incomingChallenge.code}`, {
+            guestNick: currentUser ? currentUser.nickname : "игрок",
+            guestScore: score,
+            beaten: score > friendScore,
+            playedAt: Date.now()
+          });
+        } catch (_) {}
+      } else {
+        challengeBox.style.display = "none";
+      }
+
+      hideAllModals();
+      endModal.classList.remove("hidden");
+    }
+
+    // Вызов друга через Firebase
+    function makeChallengeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function getBaseUrl() {
+      const href = window.location.href;
+      try {
+        const u = new URL(href);
+        if (u.protocol === "file:") return href.split("#")[0].split("?")[0];
+        return `${u.origin}${u.pathname}`;
+      } catch (_) {
+        return href.split("#")[0].split("?")[0];
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    document.getElementById("shareFriendBtn").addEventListener("click", async () => {
+      const shareStatusEl = document.getElementById("shareStatus");
+      const shareInputEl = document.getElementById("shareLinkInput");
+      shareStatusEl.textContent = "создаём вызов в firebase...";
+
+      const code = makeChallengeCode();
+      const base = getBaseUrl();
+      const payload = {
+        seed: currentSeed,
+        hostNick: currentUser ? currentUser.nickname : "игрок",
+        hostScore: score,
+        createdAt: Date.now()
+      };
+
+      let link = `${base}?challenge=${code}`;
+      try {
+        await fbPut(`challenges/${code}`, payload);
+      } catch (err) {
+        link = `${base}?seed=${currentSeed}`;
+      }
+
+      shareInputEl.style.display = "block";
+      shareInputEl.value = link;
+      shareInputEl.focus();
+      shareInputEl.select();
+
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(link);
+          copied = true;
+        }
+      } catch (_) {
+        copied = false;
+      }
+      if (!copied) {
+        copied = fallbackCopyText(link);
+      }
+
+      shareStatusEl.textContent = copied
+        ? `вызов #${code} сохранён и ссылка скопирована!`
+        : `вызов #${code} создан — скопируй ссылку ниже:`;
+    });
+
+    document.getElementById("restartGameBtn").addEventListener("click", () => startGame());
+    document.getElementById("endToMenuBtn").addEventListener("click", () => openMenuModal());
+    flashBtn.addEventListener("click", triggerFlash);
+
+    // Инициализация при запуске
+    poses = Array.from({ length: INITIAL_STATUES }, () => 0);
+    renderHud();
+    buildStatues();
+
+    (async () => {
+      await checkIncomingChallenge();
+      const loggedIn = await tryAutoLogin();
+      if (!loggedIn) {
+        hideAllModals();
+        authModal.classList.remove("hidden");
+      }
+    })();
+  </script>
+</body>
+</html>
