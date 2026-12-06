@@ -744,22 +744,89 @@
     }
 
     function getChallengeUrl() {
-      const url = new URL(window.location.href);
-      url.searchParams.set('seed', String(currentSeed));
-      return url.toString();
+      const href = window.location.href;
+      try {
+        const url = new URL(href);
+        url.searchParams.set('seed', String(currentSeed));
+        return url.toString();
+      } catch (_) {
+        const clean = href.split('#')[0].split('?')[0];
+        return `${clean}?seed=${currentSeed}`;
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    let shareBoxEl = document.getElementById('shareLinkInput');
+    if (!shareBoxEl) {
+      shareBoxEl = document.createElement('input');
+      shareBoxEl.type = 'text';
+      shareBoxEl.id = 'shareLinkInput';
+      shareBoxEl.readOnly = true;
+      shareBoxEl.style.cssText = [
+        'width:100%',
+        'margin-top:8px',
+        'padding:9px 11px',
+        'border-radius:10px',
+        'border:1px solid rgba(56,189,248,0.32)',
+        'background:rgba(7,11,20,0.92)',
+        'color:#e2e8f0',
+        'font-family:var(--font-mono)',
+        'font-size:0.72rem',
+        'display:none'
+      ].join(';');
+      shareBoxEl.addEventListener('click', () => {
+        shareBoxEl.select();
+        shareBoxEl.setSelectionRange(0, shareBoxEl.value.length);
+      });
+      shareStatusEl.insertAdjacentElement('afterend', shareBoxEl);
     }
 
     shareFriendBtn.addEventListener('click', async () => {
       const link = getChallengeUrl();
+      shareBoxEl.style.display = 'block';
+      shareBoxEl.value = link;
+      shareBoxEl.focus();
+      shareBoxEl.select();
+
+      let copied = false;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(link);
-          shareStatusEl.textContent = 'ссылка с твоими раундами скопирована!';
-        } else {
-          shareStatusEl.textContent = link;
+          copied = true;
         }
       } catch (_) {
-        shareStatusEl.textContent = link;
+        copied = false;
+      }
+
+      if (!copied) {
+        copied = fallbackCopyText(link);
+      }
+
+      if (copied) {
+        shareStatusEl.textContent = 'ссылка скопирована! отправь её другу';
+      } else {
+        shareStatusEl.textContent = 'скопируй ссылку из поля ниже и кинь другу:';
       }
     });
 
