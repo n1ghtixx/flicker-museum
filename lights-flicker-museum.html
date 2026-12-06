@@ -442,11 +442,12 @@
     <div class="modal-card">
       <h1 id="endTitle">смена окончена</h1>
       <p id="endReason">время вышло</p>
-      <div style="font-family: var(--font-mono); font-size: 1.5rem; color: var(--gold); font-weight: 700; margin-bottom: 14px;">
+      <div style="font-family: var(--font-mono); font-size: 1.5rem; color: var(--gold); font-weight: 700; margin-bottom: 8px;">
         счёт: <span id="finalScore">0</span>
       </div>
+      <div id="opponentBestInfo" style="font-family: var(--font-mono); font-size: 0.78rem; color: #6ee7b7; margin-bottom: 12px; display: none;"></div>
       <button type="button" class="btn-primary" id="restartGameBtn">сыграть ещё раз</button>
-      <button type="button" class="btn-share" id="shareFriendBtn">вызвать друга</button>
+      <button type="button" class="btn-share" id="shareFriendBtn">вызвать друга онлайн</button>
       <div class="share-status" id="shareStatus"></div>
     </div>
   </div>
@@ -743,17 +744,65 @@
       endModal.classList.remove('hidden');
     }
 
-    function getChallengeUrl() {
+    const opponentBestEl = document.getElementById('opponentBestInfo');
+    let activeChallengeCode = null;
+    let isGuestChallenge = false;
+
+    function buildBaseChallengeUrl() {
       const href = window.location.href;
       try {
-        const url = new URL(href);
-        url.searchParams.set('seed', String(currentSeed));
-        return url.toString();
+        const u = new URL(href);
+        if (u.protocol === 'file:') {
+          return href.split('#')[0].split('?')[0];
+        }
+        return `${u.origin}${u.pathname}`;
       } catch (_) {
-        const clean = href.split('#')[0].split('?')[0];
-        return `${clean}?seed=${currentSeed}`;
+        return href.split('#')[0].split('?')[0];
       }
     }
+
+    async function initOnlineChallenge() {
+      const params = new URLSearchParams(window.location.search);
+      const code = (params.get('challenge') || '').trim().toUpperCase();
+      const seedFromUrl = parseInt(params.get('seed'), 10);
+
+      if (code && typeof window.loadFirebaseChallenge === 'function') {
+        activeChallengeCode = code;
+        isGuestChallenge = true;
+        const data = await window.loadFirebaseChallenge(code);
+        if (data && data.seed) {
+          currentSeed = Number(data.seed);
+          rng = createSeededRandom(currentSeed);
+          if (opponentBestEl) {
+            opponentBestEl.style.display = 'block';
+            const hostPart = typeof data.hostScore === 'number' ? `счёт друга: ${data.hostScore}` : '';
+            const guestPart = typeof data.guestScore === 'number' ? ` · твой прошлый: ${data.guestScore}` : '';
+            opponentBestEl.textContent = `онлайн-вызов #${code} · ${hostPart}${guestPart}`;
+          }
+          return;
+        }
+      }
+
+      if (!Number.isNaN(seedFromUrl) && seedFromUrl > 0) {
+        currentSeed = seedFromUrl;
+        rng = createSeededRandom(currentSeed);
+      }
+    }
+
+    initOnlineChallenge();
+
+    const origEndGame = endGame;
+    endGame = function(titleText, reasonText) {
+      origEndGame(titleText, reasonText);
+      if (isGuestChallenge && activeChallengeCode && typeof window.submitGuestScore === 'function') {
+        window.submitGuestScore(activeChallengeCode, score).then((ok) => {
+          if (ok && opponentBestEl) {
+            opponentBestEl.style.display = 'block';
+            opponentBestEl.textContent = `твой счёт (${score}) отправлен в онлайн-вызов #${activeChallengeCode}`;
+          }
+        });
+      }
+    };
 
     function fallbackCopyText(text) {
       const ta = document.createElement('textarea');
@@ -803,7 +852,18 @@
     }
 
     shareFriendBtn.addEventListener('click', async () => {
-      const link = getChallengeUrl();
+      shareStatusEl.textContent = 'создаём онлайн-вызов в firebase...';
+      const base = buildBaseChallengeUrl();
+      let result = {
+        link: `${base}?seed=${currentSeed}`,
+        savedToCloud: false
+      };
+
+      if (typeof window.createFirebaseChallenge === 'function') {
+        result = await window.createFirebaseChallenge(currentSeed, score, base);
+      }
+
+      const link = result.link;
       shareBoxEl.style.display = 'block';
       shareBoxEl.value = link;
       shareBoxEl.focus();
@@ -823,10 +883,14 @@
         copied = fallbackCopyText(link);
       }
 
-      if (copied) {
-        shareStatusEl.textContent = 'ссылка скопирована! отправь её другу';
+      if (result.savedToCloud) {
+        shareStatusEl.textContent = copied
+          ? `онлайн-вызов #${result.code} создан и скопирован!`
+          : `онлайн-вызов #${result.code} создан — скопируй ссылку ниже:`;
       } else {
-        shareStatusEl.textContent = 'скопируй ссылку из поля ниже и кинь другу:';
+        shareStatusEl.textContent = copied
+          ? 'ссылка скопирована! отправь её другу'
+          : 'скопируй ссылку из поля ниже и кинь другу:';
       }
     });
 
@@ -838,5 +902,139 @@
     renderHud();
     buildStatues();
   </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const DB_URL = "https://flicker-museum-default-rtdb.firebaseio.com";
+    const FIREBASE_CONFIG = {
+      databaseURL: DB_URL,
+      projectId: "flicker-museum"
+    };
+
+    let db = null;
+    try {
+      const app = initializeApp(FIREBASE_CONFIG);
+      db = getDatabase(app);
+    } catch (err) {
+      console.warn("Firebase SDK init fallback:", err);
+    }
+
+    function makeChallengeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    async function restWriteChallenge(code, payload) {
+      const res = await fetch(`${DB_URL}/challenges/${code}.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`REST write failed: ${res.status}`);
+      return true;
+    }
+
+    async function restPatchChallenge(code, patch) {
+      const res = await fetch(`${DB_URL}/challenges/${code}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch)
+      });
+      if (!res.ok) throw new Error(`REST patch failed: ${res.status}`);
+      return true;
+    }
+
+    async function restReadChallenge(code) {
+      const res = await fetch(`${DB_URL}/challenges/${code}.json`);
+      if (!res.ok) throw new Error(`REST read failed: ${res.status}`);
+      return await res.json();
+    }
+
+    window.createFirebaseChallenge = async function createFirebaseChallenge(seed, hostScore, baseUrl) {
+      const code = makeChallengeCode();
+      const payload = {
+        seed: Number(seed),
+        hostScore: Number(hostScore) || 0,
+        guestScore: null,
+        createdAt: Date.now()
+      };
+
+      try {
+        if (db) {
+          await set(ref(db, `challenges/${code}`), payload);
+        } else {
+          await restWriteChallenge(code, payload);
+        }
+        return {
+          link: `${baseUrl}?challenge=${code}`,
+          code,
+          savedToCloud: true
+        };
+      } catch (err) {
+        try {
+          await restWriteChallenge(code, payload);
+          return {
+            link: `${baseUrl}?challenge=${code}`,
+            code,
+            savedToCloud: true
+          };
+        } catch (restErr) {
+          console.warn("Firebase save error:", err, restErr);
+          return {
+            link: `${baseUrl}?seed=${seed}`,
+            code,
+            savedToCloud: false
+          };
+        }
+      }
+    };
+
+    window.loadFirebaseChallenge = async function loadFirebaseChallenge(code) {
+      const cleanCode = String(code || "").trim().toUpperCase();
+      if (!cleanCode) return null;
+      try {
+        if (db) {
+          const snap = await get(ref(db, `challenges/${cleanCode}`));
+          if (snap.exists()) return snap.val();
+        }
+      } catch (err) {
+        console.warn("Firebase SDK read error:", err);
+      }
+      try {
+        return await restReadChallenge(cleanCode);
+      } catch (restErr) {
+        console.warn("Firebase REST read error:", restErr);
+        return null;
+      }
+    };
+
+    window.submitGuestScore = async function submitGuestScore(code, guestScore) {
+      const cleanCode = String(code || "").trim().toUpperCase();
+      if (!cleanCode) return false;
+      const patch = {
+        guestScore: Number(guestScore) || 0,
+        guestPlayedAt: Date.now()
+      };
+      try {
+        if (db) {
+          await update(ref(db, `challenges/${cleanCode}`), patch);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        await restPatchChallenge(cleanCode, patch);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+  </script>
+
 </body>
 </html>
